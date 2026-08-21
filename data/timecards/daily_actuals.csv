@@ -1,0 +1,50 @@
+shoot_day,scene_id,actual_hours,actual_cost,crew_overtime_hours,delay_reason,weather_impact
+1,SCENE_01_01,3.75,4792.5,0.0,weather hold,False
+1,SCENE_01_02,4.9,6424.5,0.0,weather hold,False
+1,SCENE_01_03,2.07,2484.0,0.0,,False
+1,SCENE_01_04,5.72,7476.0,0.0,equipment delay,False
+1,SCENE_01_05,3.75,4675.5,0.0,talent availability,False
+2,SCENE_02_01,3.79,4705.5,0.0,location access,False
+2,SCENE_02_02,4.05,4860.0,0.0,,False
+2,SCENE_02_03,5.1,6120.0,0.0,,False
+3,SCENE_03_01,4.33,6163.5,0.0,equipment delay,True
+3,SCENE_03_02,6.79,8742.0,0.0,talent availability,False
+3,SCENE_03_03,3.27,3924.0,0.0,,False
+3,SCENE_03_04,4.61,5743.5,0.0,location access,False
+3,SCENE_03_05,7.9,10470.0,0.0,talent availability,False
+4,SCENE_04_01,7.12,9453.0,0.0,talent availability,True
+4,SCENE_04_02,2.72,3471.0,0.0,weather hold,False
+4,SCENE_04_03,4.59,5962.5,0.0,talent availability,False
+4,SCENE_04_04,3.25,4017.0,0.0,equipment delay,False
+4,SCENE_04_05,3.73,4476.0,0.0,,False
+5,SCENE_05_01,1.99,2388.0,0.0,,False
+5,SCENE_05_02,5.93,8191.5,0.0,talent availability,False
+5,SCENE_05_03,4.41,5382.0,0.0,,False
+5,SCENE_05_04,4.73,5676.0,0.0,,False
+5,SCENE_05_05,2.17,2676.0,0.0,weather hold,False
+6,SCENE_06_01,2.36,2832.0,0.0,,False
+6,SCENE_06_02,6.19,8638.5,0.0,equipment delay,False
+6,SCENE_06_03,4.51,5664.0,0.0,talent availability,False
+6,SCENE_06_04,3.39,4261.5,0.0,equipment delay,False
+6,SCENE_06_05,5.16,6192.0,0.0,,False
+7,SCENE_07_01,7.31,9456.0,0.0,location access,False
+7,SCENE_07_02,4.44,6043.5,0.0,location access,False
+7,SCENE_07_03,4.05,4860.0,0.0,,False
+8,SCENE_08_01,2.27,2728.5,0.0,,False
+8,SCENE_08_02,2.71,3558.0,0.0,talent availability,False
+8,SCENE_08_03,1.86,2232.0,0.0,,False
+8,SCENE_08_04,3.74,4488.0,0.0,,False
+9,SCENE_09_01,3.05,3790.5,0.0,weather hold,True
+9,SCENE_09_02,4.06,4957.5,0.0,,False
+9,SCENE_09_03,3.56,4362.0,0.0,location access,False
+10,SCENE_10_01,2.5,3000.0,0.0,,False
+10,SCENE_10_02,4.23,5944.5,0.0,talent availability,True
+10,SCENE_10_03,5.64,6768.0,0.0,,False
+11,SCENE_11_01,3.34,4008.0,0.0,,False
+11,SCENE_11_02,5.82,6984.0,0.0,,False
+11,SCENE_11_03,6.1,7441.5,0.0,,False
+12,SCENE_12_01,3.13,3756.0,0.0,,False
+12,SCENE_12_02,2.21,2652.0,0.0,,False
+12,SCENE_12_03,9.5,13875.0,10.8,lighting setup,True
+12,SCENE_12_04,3.53,4236.0,0.0,,False
+12,SCENE_12_05,5.67,6903.0,0.0,,False

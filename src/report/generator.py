@@ -1,0 +1,1 @@
+# Report generator will be implemented in Story 6 (Report Generation)
