@@ -202,11 +202,11 @@ def insert_production_benchmarks(client, rows: list[dict]):
         )
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Generate synthetic seed data for The Meridian Heist")
-    parser.add_argument("--insert", action="store_true", help="Insert data into ClickHouse via clickhouse-connect")
-    args = parser.parse_args()
-
+def generate_all_data(insert: bool = False) -> tuple[list[dict], list[dict], list[dict]]:
+    """
+    Generate all seed data and optionally insert into ClickHouse.
+    Returns tuple of (shooting_schedule, daily_actuals, production_benchmarks).
+    """
     shooting_schedule = generate_shooting_schedule()
     daily_actuals = generate_daily_actuals(shooting_schedule)
     production_benchmarks = generate_production_benchmarks()
@@ -227,17 +227,24 @@ def main():
         ["scene_type", "avg_setup_time", "avg_overtime_pct", "weather_failure_rate"],
     )
 
-    print(f"Wrote {len(shooting_schedule)} rows to {SHOOTING_SCHEDULE_CSV}")
-    print(f"Wrote {len(daily_actuals)} rows to {DAILY_ACTUALS_CSV}")
-    print(f"Wrote {len(production_benchmarks)} rows to {PRODUCTION_BENCHMARKS_CSV}")
-
-    if args.insert:
+    if insert:
         client = get_clickhouse_client()
         insert_shooting_schedule(client, shooting_schedule)
         insert_daily_actuals(client, daily_actuals)
         insert_production_benchmarks(client, production_benchmarks)
-        print("Data inserted into ClickHouse.")
+
+    return shooting_schedule, daily_actuals, production_benchmarks
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Generate synthetic seed data for The Meridian Heist")
+    parser.add_argument("--insert", action="store_true", help="Insert data into ClickHouse via clickhouse-connect")
+    args = parser.parse_args()
+
+    generate_all_data(insert=args.insert)
+
+    print("Seed data generation complete.")
 
 
 if __name__ == "__main__":
-    main()
+    generate_all_data(insert=True)

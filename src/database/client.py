@@ -1,6 +1,8 @@
 import os
+from dotenv import load_dotenv
 from clickhouse_connect import get_client
 
+load_dotenv()
 
 def get_clickhouse_client():
     return get_client(
