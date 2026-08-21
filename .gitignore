@@ -1,0 +1,75 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+*.egg
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
+*.cover
+*.log
+
+# IDE / OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Credentials / Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*-key.json
+service-account*.json
+*secret*
+*token*
+*password*
+*credential*
+clickhouse*.json
+clickhouse*.key
+clickhouse*.pem
+*.crt
+*.pfx
+*.p12
+*.der
+*.cer
+id_rsa
+id_ecdsa
+id_ed25519
+known_hosts
+authorized_keys
+
+# Jupyter / Analysis artifacts
+.ipynb_checkpoints/
+*.ipynb
+
+# Testing / Coverage
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+pytest_cache/
+htmlcov/
+.hypothesis/
+
+# Misc
+*.bak
+*.orig
