@@ -1,9 +1,15 @@
-# Frontend & Slack Integration
+# Frontend + Slack
 
-Status: Not Started
+Status: In Progress
 
 ## Epics
-- Frontend & Notifications
+- epic-streamlit-upload-ui
+- epic-report-viewer
 
 ## Stories
-- Frontend & Slack Integration
+- story-streamlit-csv-upload
+- story-agent-report-display
+
+## Notes
+- Slack integration deferred to post-hackathon stretch goal
+- UI is utilitarian by design — agent reasoning is the judged feature
