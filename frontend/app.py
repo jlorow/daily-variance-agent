@@ -9,7 +9,6 @@ import time
 
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
 from dotenv import load_dotenv
 from google.genai.types import Content, Part
 
@@ -44,9 +43,12 @@ st.markdown(
         color: #E0E0E0 !important;
         font-family: 'Inter', 'Segoe UI', system-ui, sans-serif !important;
     }
+    section[data-testid="stSidebar"],
     section[data-testid="stSidebar"] > div {
         background-color: #161B22 !important;
         padding-top: 1rem !important;
+        width: 350px !important;
+        min-width: 350px !important;
     }
     section[data-testid="stSidebar"] .stMarkdown h1,
     section[data-testid="stSidebar"] .stMarkdown h2,
@@ -153,6 +155,8 @@ if "variance_data" not in st.session_state:
     st.session_state.variance_data = None
 if "last_day" not in st.session_state:
     st.session_state.last_day = None
+if "agent_trace" not in st.session_state:
+    st.session_state.agent_trace = []
 if "status_step" not in st.session_state:
     st.session_state.status_step = -1
 if "run_agent" not in st.session_state:
@@ -272,27 +276,60 @@ if st.session_state.run_agent:
             f"Analyze the production variance for shoot day {day_to_run}. "
             "What went wrong, what did it cost, and what should we do tomorrow?"
         )
+        trace_log = []
         response_text = ""
+
         async for event in runner.run_async(
             user_id="streamlit_user",
             session_id=f"day_{day_to_run}",
             new_message=Content(role="user", parts=[Part(text=prompt)]),
         ):
-            if hasattr(event, "content") and event.content:
-                if hasattr(event.content, "parts") and event.content.parts:
-                    for part in event.content.parts:
-                        if hasattr(part, "text") and part.text:
-                            response_text = part.text
-                elif hasattr(event.content, "text"):
-                    response_text = event.content.text
-        return response_text
+            timestamp = time.strftime("%H:%M:%S")
+
+            # ADK 2.7.1: tool calls, tool results, and text are all in event.content.parts
+            if hasattr(event, 'content') and event.content and hasattr(event.content, 'parts') and event.content.parts:
+                for part in event.content.parts:
+                    # Tool call: model decides to call a function
+                    if hasattr(part, 'function_call') and part.function_call:
+                        fc = part.function_call
+                        trace_log.append({
+                            "timestamp": timestamp,
+                            "type": "tool_call",
+                            "tool": fc.name if hasattr(fc, 'name') else 'unknown',
+                            "args": dict(fc.args) if hasattr(fc, 'args') and fc.args else {},
+                        })
+                    # Tool result: function returns data to the model
+                    elif hasattr(part, 'function_response') and part.function_response:
+                        fr = part.function_response
+                        result = fr.response if hasattr(fr, 'response') else None
+                        if isinstance(result, dict) and 'rows' in result:
+                            preview = f"{len(result.get('rows', []))} rows"
+                        else:
+                            preview = str(result)[:200] if result is not None else "None"
+                        trace_log.append({
+                            "timestamp": timestamp,
+                            "type": "tool_result",
+                            "tool": fr.name if hasattr(fr, 'name') else 'unknown',
+                            "result_preview": preview,
+                        })
+                    # Model text response: the final report narrative
+                    elif hasattr(part, 'text') and part.text:
+                        response_text = part.text
+                        trace_log.append({
+                            "timestamp": timestamp,
+                            "type": "model_response",
+                            "text_preview": part.text[:300],
+                        })
+
+        return response_text, trace_log
 
     with st.spinner("Agent is analyzing..."):
-        report = asyncio.run(_run_agent())
+        report, trace = asyncio.run(_run_agent())
 
     # Step 3: Done
     st.session_state.status_step = 3
     st.session_state.report = report
+    st.session_state.agent_trace = trace
     st.session_state.last_day = day_to_run
     st.session_state.run_agent = False
     st.session_state.run_day = None
@@ -482,135 +519,76 @@ if variance_raw and "rows" in variance_raw and variance_raw["rows"]:
         else:
             st.info("Generate a report to see the risk forecast.")
 
+    # --- Agent Trace ---
+    if st.session_state.agent_trace:
+        st.markdown("")
+        with st.expander("View Agent Trace - How was this report built?", expanded=False):
+            st.markdown("**This shows the agent's step-by-step reasoning:**")
+            for step in st.session_state.agent_trace:
+                ts = step.get("timestamp", "")
+                step_type = step.get("type", "unknown")
+
+                if step_type == "tool_call":
+                    tool_name = step.get("tool", "unknown")
+                    args = step.get("args", {})
+                    st.markdown(
+                        f"`{ts}` **Tool Call:** `{tool_name}`"
+                    )
+                    st.json(args)
+
+                elif step_type == "tool_result":
+                    tool_name = step.get("tool", "unknown")
+                    preview = step.get("result_preview", "")
+                    st.markdown(
+                        f"`{ts}` **Tool Result:** `{tool_name}` -> {preview}"
+                    )
+
+                elif step_type == "model_response":
+                    preview = step.get("text_preview", "")
+                    st.markdown(
+                        f"`{ts}` **Model:** {preview}..."
+                    )
+
+                else:
+                    st.markdown(
+                        f"`{ts}` **Info:** {str(step)[:200]}"
+                    )
+
 else:
     # ======================== EMPTY STATE ========================
-    _L, _C, _R = st.columns([1, 2, 1])
+    st.markdown("")
 
-    with _C:
-        # ---- Hero icon + welcome ----
-        components.html(
-            """
-            <div style="
-                text-align:center; padding:2rem 0 0.25rem 0;
-                font-family:'Inter','Segoe UI',system-ui,sans-serif;
-            ">
-                <div style="font-size:4rem; margin-bottom:0.25rem;">&#127916;</div>
-                <h2 style="
-                    color:#FFFFFF; font-weight:700; font-size:1.35rem;
-                    margin:0 0 0.2rem 0;
-                ">Welcome to the Daily Variance Agent</h2>
-                <p style="
-                    color:#8B949E; font-size:0.95rem; margin:0; line-height:1.6;
-                ">Your AI-powered assistant for catching production overruns
-                   before they happen.</p>
-            </div>
-            """,
-            height=120,
-        )
+    # ---- Hero icon + welcome (pure markdown) ----
+    st.markdown("# :clapper: Welcome to the Daily Variance Agent")
+    st.caption("Your AI-powered assistant for catching production overruns before they happen.")
+    st.markdown("")
 
-        # ---- How it works (raw HTML via components.html) ----
-        components.html(
-            """
-            <div style="
-                background:#161B22;
-                border:1px solid #30363D;
-                border-radius:10px;
-                padding:1.25rem 1.5rem;
-                margin-bottom:1.5rem;
-                font-family:'Inter','Segoe UI',system-ui,sans-serif;
-            ">
-                <p style="
-                    color:#FFFFFF; font-weight:700; font-size:1rem;
-                    margin:0 0 0.75rem 0;
-                "><b>&#9432;</b> How It Works</p>
+    # ---- How it works (pure Streamlit markdown, no HTML) ----
+    st.info(
+        "**How It Works**\n\n"
+        "**1. Upload** - Drop your daily timecards (CSV) in the sidebar.\n\n"
+        "**2. Select** - Choose the shoot day you want to analyze.\n\n"
+        "**3. Generate** - Click **Generate Variance Report** to query ClickHouse and receive AI recommendations.\n\n"
+        "*<- Start in the sidebar ->*"
+    )
 
-                <p style="color:#C9D1D9; font-size:0.88rem; line-height:1.55; margin:0 0 0.6rem 0;">
-                    <b style="color:#00C27C;">1.</b>
-                    <b style="color:#FFFFFF;"> Upload</b> &mdash; Drop your daily timecards
-                    <span style="color:#8B949E;">(CSV)</span> in the sidebar.
-                </p>
+    # ---- Skeleton wireframe (native st.metric + st.columns) ----
+    st.markdown("#### :bar_chart: Dashboard Preview")
+    _sk1, _sk2, _sk3 = st.columns(3)
+    _sk1.metric("Total Actual Cost", "$0")
+    _sk2.metric("Budget Variance", "$0")
+    _sk3.metric("Schedule Variance", "0.0 hrs")
 
-                <p style="color:#C9D1D9; font-size:0.88rem; line-height:1.55; margin:0 0 0.6rem 0;">
-                    <b style="color:#00C27C;">2.</b>
-                    <b style="color:#FFFFFF;"> Select</b> &mdash; Choose the shoot day you
-                    want to analyze from the dropdown.
-                </p>
+    _sk4, _sk5 = st.columns([2, 1])
+    with _sk4:
+        with st.expander("Variance by Dept", expanded=False):
+            st.caption("Chart will appear here once data is loaded.")
+    with _sk5:
+        with st.expander("Recommended Action", expanded=False):
+            st.caption("AI recommendations will appear here.")
 
-                <p style="color:#C9D1D9; font-size:0.88rem; line-height:1.55; margin:0 0 0 0;">
-                    <b style="color:#00C27C;">3.</b>
-                    <b style="color:#FFFFFF;"> Generate</b> &mdash; Click
-                    <span style="color:#00C27C;">Generate Variance Report</span>
-                    to query ClickHouse and receive AI recommendations.
-                </p>
-
-                <p style="
-                    color:#8B949E; font-size:0.78rem; margin:0.85rem 0 0 0;
-                    font-style:italic; text-align:center;
-                ">&larr; Start in the sidebar &rarr;</p>
-            </div>
-            """,
-            height=280,
-        )
-
-        # ---- Skeleton / wireframe KPI cards (all raw HTML) ----
-        components.html(
-            """
-            <div style="
-                font-family:'Inter','Segoe UI',system-ui,sans-serif;
-                padding:0 0.25rem;
-            ">
-                <p style="
-                    color:#484F58; font-size:0.78rem; font-weight:600;
-                    text-transform:uppercase; letter-spacing:0.06em;
-                    margin:0 0 0.6rem 0;
-                ">Dashboard Preview</p>
-
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.6rem; margin-bottom:0.6rem;">
-                    <div style="background:#161B22; border:1px solid #30363D; border-radius:10px; padding:0.75rem 0.9rem; opacity:0.25;">
-                        <p style="color:#8B949E; font-size:0.65rem; font-weight:600; text-transform:uppercase; margin:0 0 0.2rem 0;">TOTAL ACTUAL COST</p>
-                        <p style="color:#FFFFFF; font-size:1.3rem; font-weight:700; margin:0;">$0</p>
-                    </div>
-                    <div style="background:#161B22; border:1px solid #30363D; border-radius:10px; padding:0.75rem 0.9rem; opacity:0.25;">
-                        <p style="color:#8B949E; font-size:0.65rem; font-weight:600; text-transform:uppercase; margin:0 0 0.2rem 0;">BUDGET VARIANCE</p>
-                        <p style="color:#FFFFFF; font-size:1.3rem; font-weight:700; margin:0;">$0</p>
-                    </div>
-                    <div style="background:#161B22; border:1px solid #30363D; border-radius:10px; padding:0.75rem 0.9rem; opacity:0.25;">
-                        <p style="color:#8B949E; font-size:0.65rem; font-weight:600; text-transform:uppercase; margin:0 0 0.2rem 0;">SCHEDULE VARIANCE</p>
-                        <p style="color:#FFFFFF; font-size:1.3rem; font-weight:700; margin:0;">0.0 hrs</p>
-                    </div>
-                </div>
-
-                <div style="display:grid; grid-template-columns:2fr 1fr; gap:0.6rem;">
-                    <div style="background:#161B22; border:1px solid #30363D; border-radius:10px; padding:0.75rem 0.9rem; opacity:0.25;">
-                        <p style="color:#8B949E; font-size:0.65rem; font-weight:600; text-transform:uppercase; margin:0 0 0.2rem 0;">VARIANCE BY DEPT</p>
-                        <div style="display:flex; gap:3px; align-items:flex-end; height:40px;">
-                            <div style="width:18%; background:#00C27C; border-radius:3px 3px 0 0; height:80%;"></div>
-                            <div style="width:18%; background:#F85149; border-radius:3px 3px 0 0; height:55%;"></div>
-                            <div style="width:18%; background:#00C27C; border-radius:3px 3px 0 0; height:35%;"></div>
-                            <div style="width:18%; background:#F85149; border-radius:3px 3px 0 0; height:65%;"></div>
-                            <div style="width:18%; background:#00C27C; border-radius:3px 3px 0 0; height:25%;"></div>
-                        </div>
-                    </div>
-                    <div style="background:#161B22; border:1px solid #30363D; border-radius:10px; padding:0.75rem 0.9rem; opacity:0.25;">
-                        <p style="color:#8B949E; font-size:0.65rem; font-weight:600; text-transform:uppercase; margin:0 0 0.2rem 0;">RECOMMENDED ACTION</p>
-                        <p style="color:#C9D1D9; font-size:0.75rem; margin:0; line-height:1.4;">
-                            AI recommendations will appear here.
-                        </p>
-                    </div>
-                </div>
-            </div>
-            """,
-            height=200,
-        )
-
-        components.html(
-            """
-            <div style="text-align:center; font-family:'Inter','Segoe UI',system-ui,sans-serif;">
-                <p style="color:#484F58; font-size:0.75rem; margin:0.5rem 0 0 0;">Powered by ClickHouse + Gemini</p>
-            </div>
-            """,
-            height=30,
-        )
+    st.markdown("")
+    st.caption("Powered by ClickHouse + Gemini")
     # ====================== END EMPTY STATE ======================
 
 # --- Footer ---
