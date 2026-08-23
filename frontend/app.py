@@ -19,7 +19,7 @@ load_dotenv()
 
 from src.agent.agent import create_agent, create_runner
 from src.database.tools import get_variance_for_day
-from src.ingestion.uploader import get_next_shoot_day, upload_timecard_csv
+from src.ingestion.uploader import get_next_shoot_day, upload_timecard_csv, upload_shooting_schedule_csv
 
 # --- Page Config ---
 st.set_page_config(
@@ -180,6 +180,29 @@ with st.sidebar:
         "<span class='section-header'>Data Upload</span>",
         unsafe_allow_html=True,
     )
+
+    uploaded_schedule = st.file_uploader(
+        "Upload shooting schedule CSV",
+        type=["csv"],
+        label_visibility="collapsed",
+        help="Upload shooting schedule data (planned estimates).",
+    )
+
+    if uploaded_schedule is not None:
+        temp_path = os.path.join(tempfile.gettempdir(), uploaded_schedule.name)
+        with open(temp_path, "wb") as f:
+            f.write(uploaded_schedule.getvalue())
+
+        with st.spinner("Ingesting schedule into ClickHouse..."):
+            result = upload_shooting_schedule_csv(temp_path)
+
+        if result["status"] == "success":
+            st.success(
+                f"Schedule: **{result['rows_inserted']}** rows inserted"
+            )
+        else:
+            st.error(f"Schedule insert failed: {result.get('error')}")
+
     uploaded_file = st.file_uploader(
         "Upload timecard CSV",
         type=["csv"],
@@ -518,6 +541,26 @@ if variance_raw and "rows" in variance_raw and variance_raw["rows"]:
                 st.info("Risk forecast not available in this report.")
         else:
             st.info("Generate a report to see the risk forecast.")
+
+    # --- Export Report ---
+    if st.session_state.report:
+        import json
+        from datetime import datetime
+
+        st.markdown("")
+        export_data = {
+            "generated_at": datetime.now().isoformat(),
+            "shoot_day": st.session_state.last_day,
+            "report": st.session_state.report,
+            "agent_trace": st.session_state.agent_trace,
+        }
+        json_str = json.dumps(export_data, indent=2, default=str)
+        st.download_button(
+            label="\U0001f4e5 Download Report as JSON",
+            data=json_str,
+            file_name=f"daily_variance_report_day_{st.session_state.last_day}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
+            mime="application/json",
+        )
 
     # --- Agent Trace ---
     if st.session_state.agent_trace:
