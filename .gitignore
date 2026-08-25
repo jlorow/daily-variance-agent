@@ -3,16 +3,27 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+.Python
 .venv/
 venv/
 env/
 ENV/
+env.bak/
+venv.bak/
 *.egg-info/
+.installed.cfg
+*.egg
 .eggs/
 build/
 dist/
+downloads/
+eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
 wheels/
-*.egg
 *.manifest
 *.spec
 pip-log.txt
@@ -69,6 +80,9 @@ authorized_keys
 pytest_cache/
 htmlcov/
 .hypothesis/
+
+# Project-specific temp files
+adk_path.txt
 
 # Misc
 *.bak
